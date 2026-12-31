@@ -1,0 +1,16 @@
+TURBO PANDILLA 3D - cómo ponerlo online gratis (mejor desde un ordenador)
+
+1. Descomprime el zip.
+2. Crea una cuenta en github.com y un repositorio nuevo.
+3. "Add file > Upload files": arrastra server.js, package.json y la carpeta public.
+4. Crea una cuenta en render.com > New > Web Service > conecta el repositorio.
+5. Language: Node | Build Command: npm install | Start Command: npm start | Instance Type: Free.
+6. Abre la dirección https://....onrender.com y compártela.
+
+Salas privadas: añade ?sala=amigos al final de la dirección.
+Máximo por sala: 16 (cambia MAX en server.js).
+Probar en tu ordenador: npm install && npm start, y abre http://localhost:3000
+
+INSTALAR COMO APP (después de ponerlo online)
+Android (Chrome): abre tu dirección > menú ⋮ > Instalar aplicación.
+iPhone (Safari): abre tu dirección > Compartir > Añadir a pantalla de inicio.
