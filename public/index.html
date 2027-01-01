@@ -19,9 +19,9 @@ button,input,select{font:inherit;color:#fff;background:#243b60;border:2px solid 
 .fila{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:4px}
 .barra{display:grid;grid-template-columns:90px 150px}.barra i{height:8px;border-radius:4px;background:#ffd23f;align-self:center}
 #hud,#tabla,#aviso{position:fixed;white-space:pre;pointer-events:none;text-shadow:0 1px 3px #000}
-#hud{top:8px;left:12px}#tabla{top:8px;right:12px;text-align:right}#aviso{top:28%;width:100%;text-align:center;font-size:36px}
+#hud{top:8px;left:12px}#aviso{font-size:26px!important}#tabla{top:8px;right:12px;text-align:right}#aviso{top:28%;width:100%;text-align:center;font-size:36px}
 #mapa{position:fixed;top:4px;left:calc(50% - 60px);pointer-events:none}
-#acc{position:fixed;left:12px;top:125px;display:flex;gap:6px}#boxes{position:fixed;left:0;right:0;top:55%;display:flex;gap:8px;justify-content:center}
+#acc{position:fixed;left:12px;top:145px;display:flex;gap:6px}#boxes{position:fixed;left:0;right:0;top:55%;display:flex;gap:8px;justify-content:center}
 .pad{position:fixed;bottom:14px;display:flex;gap:14px}.pad button{width:78px;height:78px;font-size:26px;border-radius:50%;background:#172a46aa;touch-action:none}
 #girar{position:fixed;inset:0;z-index:9;background:#172a46;display:none;place-content:center;font-size:22px}@media(orientation:portrait){#girar{display:grid}}
 .pad .pedal{border-radius:10px 10px 16px 16px;border:3px solid #60666f;box-shadow:0 10px 0 #2a2d33,inset 0 0 8px #0006;transform-origin:bottom;color:transparent;align-self:flex-end}
@@ -39,10 +39,10 @@ button,input,select{font:inherit;color:#fff;background:#243b60;border:2px solid 
 <div class="pad" style="left:16px"><button data-k="izq">◀</button><button data-k="der">▶</button></div>
 <div class="pad" style="right:16px"><button class="pedal freno" data-k="freno" aria-label="Freno">.</button><button class="pedal gas" data-k="gas" aria-label="Acelerador">.</button></div></div>
 <div id="menu">
-<div class="barraTop"><button id="cambiar"></button><button id="salir">🔁 Cambiar cuenta</button><small>v17</small><span class="hueco"></span><b id="monedas"></b><button id="rank">🏆 Rankings</button><button id="vt">🛒 Tienda</button><button id="vg">🏠 Inicio</button></div>
+<div class="barraTop"><button id="cambiar"></button><button id="salir">🔁 Cambiar cuenta</button><small>v19</small><span class="hueco"></span><b id="monedas"></b><button id="rank">🏆 Rankings</button><button id="vt">🛒 Tienda</button><button id="vg">🏠 Inicio</button></div>
 <div id="ficha"></div>
 <div><div id="tienda"></div><div class="barraTop" id="pie"><div id="tabs" class="fila"></div><span class="hueco"></span><button id="jugar">🏁 JUGAR</button></div></div>
-<div class="modal" id="panel" hidden><div class="caja"><b>Elige tu carrera</b><div class="fila" id="inicio"><select id="pista"></select><button id="entrar">Salir a pista ▶</button></div><div id="previa" class="fila"></div><small id="marcas"></small><button id="cerrar">Volver</button></div></div>
+<div class="modal" id="panel" hidden><div class="caja"><b>Elige tu carrera</b><div class="fila" id="inicio"><select id="pista"></select></div><div id="previa" class="fila"></div><small id="marcas"></small><button id="entrar">🌍 Partida normal (con quien haya)</button><div class="fila"><input id="codigo" maxlength="10" placeholder="Código de amigos" autocomplete="off" style="width:170px;pointer-events:auto"><button id="amigos">👥 Jugar con amigos</button></div><small id="aviso3" role="alert"></small><button id="cerrar">Volver</button></div></div>
 <div class="modal" id="perfil" hidden><div class="caja" id="ficha2"></div></div>
 <div class="modal" id="panelR" hidden><div class="caja"><div class="fila" id="circuitos"></div><div id="tablas" style="white-space:pre-line"></div><button id="cerrarR">Volver</button></div></div>
 </div>
@@ -284,9 +284,10 @@ function par(id){const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.
 async function envio2(pc,id){if(pc.iceGatheringState!='complete')await new Promise(ok=>{pc.onicegatheringstatechange=()=>pc.iceGatheringState=='complete'&&ok();setTimeout(ok,2500)});manda({t:'senal',para:id,d:pc.localDescription})}
 async function llama(id){const pc=par(id);await pc.setLocalDescription(await pc.createOffer());envio2(pc,id)}
 async function senal(id,d){if(!mi)return;try{if(d.type=='offer'){const pc=par(id);await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());envio2(pc,id)}else await pares.get(id)?.pc.setRemoteDescription(d)}catch(e){}}
+function nota(texto){const a=document.createElement('div');a.textContent=texto;a.setAttribute('role','alert');a.style.cssText='position:fixed;left:50%;top:115px;transform:translateX(-50%);z-index:8;max-width:70%;background:#14101fee;padding:8px 14px;border-radius:10px;font-size:13px;text-align:center;pointer-events:none';document.body.append(a);setTimeout(()=>a.remove(),4000)}
 function cuelga(){for(const o of pares.values()){o.pc.close();o.a.srcObject=null}pares.clear();if(mi){mi.getTracks().forEach(t=>t.stop());mi=null}$('voz').hidden=false;$('micro').hidden=$('oir').hidden=true}
 function estadoVoz(){if(mi)mi.getTracks().forEach(t=>t.enabled=!callado&&!document.hidden);for(const o of pares.values())o.a.muted=sordo||document.hidden;$('micro').textContent=callado?'Micro ✖':'Micro ✔';$('oir').textContent=sordo?'Oír ✖':'Oír ✔'}
-$('voz').onclick=async()=>{try{mi=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){mensaje='No hay permiso para el micrófono';return}$('voz').hidden=true;$('micro').hidden=$('oir').hidden=false;estadoVoz();manda({t:'voz'})};
+$('voz').onclick=async()=>{try{mi=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){nota('🎤 Sin permiso de micrófono. Actívalo en los permisos del navegador.');return}$('voz').hidden=true;$('micro').hidden=$('oir').hidden=false;estadoVoz();manda({t:'voz'})};
 $('micro').onclick=()=>{callado=!callado;estadoVoz()};$('oir').onclick=()=>{sordo=!sordo;estadoVoz()};
 document.addEventListener('visibilitychange',estadoVoz);
 function cuenta(){$('puerta').hidden=!!sesion;if(sesion)$('cambiar').textContent=`${guarda.icono||'🚗'} ${sesion.u}`}
@@ -323,16 +324,17 @@ function sonido(rel,on){if(!audio)return;const[f,corte,tipo]=[[50,500,'sawtooth'
 function arranca(){if(!audio){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audio=new A();filtro=audio.createBiquadFilter();vol=audio.createGain();vol.gain.value=0;osc=audio.createOscillator();osc2=audio.createOscillator();osc2.type='square';osc.connect(filtro);osc2.connect(filtro);filtro.connect(vol);const comp=audio.createDynamicsCompressor();vol.connect(comp);comp.connect(audio.destination);osc.start();osc2.start()}audio.resume()}
 function probar(){arranca();sonido(.5,true);setTimeout(()=>{if(!dentro)sonido(0,false)},900)}
 
+let sala=new URLSearchParams(location.search).get('sala')||'publica';
 function conecta(){cuelga();if(ws){ws.onclose=null;ws.close()}for(const o of otros.values())escena.remove(o.m);otros.clear();activa=corre=mojado=false;
- const sala=new URLSearchParams(location.search).get('sala')||'publica';
+ 
  const s=ws=new WebSocket(`${location.protocol=='https:'?'wss':'ws'}://${location.host}/?sala=${encodeURIComponent(sala)}&pista=${pista}`);
  s.onclose=()=>{mensaje='Sin conexión, reintentando…';setTimeout(()=>{if(ws===s)conecta()},3000)};
  s.onmessage=ev=>{const m=JSON.parse(ev.data);
   if(m.t=='hola'){miId=m.id;mensaje='';if(sesion)manda({t:'yo',token:sesion.token})}
   if(m.t=='salida'&&dentro){parrilla();vant=1;marca=0;let n=guarda.kit[2];if(!guarda.stock[n])n=guarda.stock.findIndex(c=>c>0);if(n>=0){guarda.stock[n]--;gomaPit=n;salvar()}else yo.goma=.5;if(mio)escena.remove(mio);mio=modelo(codigo(),escena);corre=true;activa=true;mojado=llueve();espera=4;mensaje=''}
   if(m.t=='lluvia'){mojado=true}
-  if(m.t=='fin'){activa=corre=mojado=false;if(dentro&&m.res.length)premios(m.res)}
-  if(m.t=='primero'){ondea=8;mensaje=`🏁 ${m.n} ha llegado: ${m.tm} s`}
+  if(m.t=='fin'){mensaje='';activa=corre=mojado=false;if(dentro&&m.res.length)premios(m.res)}
+  if(m.t=='primero'){ondea=8;nota(`🏁 ${m.n} ha llegado: ${m.tm} s`)}
   if(m.t=='voces')m.ids.forEach(llama);
   if(m.t=='senal')senal(m.de,m.d);
   if(m.t=='llegada'){mensaje=`¡Meta! Puesto ${m.puesto}\nEsperando al resto…`;corre=false}
@@ -342,8 +344,11 @@ function conecta(){cuelga();if(ws){ws.onclose=null;ws.close()}for(const o of otr
 
 PISTAS.forEach((p,i)=>$('pista').add(new Option(p[0],i)));
 $('pista').onchange=e=>{pista=+e.target.value;ruedas();crearPista();parrilla();conecta()};
-$('entrar').onclick=async()=>{$('panel').hidden=true;prueba=null;vista='garaje';mojado=llueve();arranca();crearPista();parrilla();if(mio)escena.remove(mio);mio=modelo(codigo(),escena);dentro=true;mensaje='';$('menu').hidden=true;try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
-$('volver').onclick=()=>{if(corre&&!confirm('¿Abandonar la carrera?'))return;dentro=corre=false;gomaPit=null;salvar();sonido(0,false);manda({t:'box'});$('menu').hidden=false;tienda()};
+const sale=async()=>{$('aviso3').textContent='';conecta();$('panel').hidden=true;prueba=null;vista='garaje';mojado=llueve();arranca();crearPista();parrilla();if(mio)escena.remove(mio);mio=modelo(codigo(),escena);dentro=true;mensaje='';$('menu').hidden=true;try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
+$('entrar').onclick=()=>{sala='publica';sale()};
+$('amigos').onclick=()=>{const k=$('codigo').value.trim().toLowerCase();if(!/^[a-z0-9ñ]{3,10}$/.test(k)){$('aviso3').textContent='Escribe un código de 3 a 10 letras o números, sin espacios';return}sala='a-'+k;try{localStorage.setItem('tpcod',k)}catch(e){}sale()};
+try{$('codigo').value=localStorage.getItem('tpcod')||''}catch(e){}
+$('volver').onclick=()=>{if(corre&&!confirm('¿Abandonar la carrera?'))return;mensaje='';dentro=corre=false;gomaPit=null;salvar();sonido(0,false);manda({t:'box'});$('menu').hidden=false;tienda()};
 $('salida').onclick=e=>{manda({t:'salida'});e.target.blur()};
 PIEZAS[2][1].forEach((o,v)=>{const b=document.createElement('button');b.textContent='Cambiar a '+o[0];b.onclick=()=>{if(!guarda.stock[v])return;guarda.stock[v]--;salvar();gomaPit=v;hecho=true;yo.goma=1;parada=3;escena.remove(mio);mio=modelo(codigo(),escena)};$('boxes').append(b)});
 const MAPA={ArrowUp:'gas',KeyW:'gas',ArrowDown:'freno',KeyS:'freno',ArrowLeft:'izq',KeyA:'izq',ArrowRight:'der',KeyD:'der'};
@@ -388,7 +393,7 @@ function bucle(t){
  mapa.clearRect(0,0,120,100);mapa.fillStyle='#fff8';for(let i=0;i<N;i+=4)mapa.fillRect(T[i][0]*.04,T[i][1]*.038,3,3);
  for(const o of otros.values()){mapa.fillStyle='#f33';mapa.fillRect(o.x*.04-3,o.y*.038-3,7,7)}mapa.fillStyle='#000';mapa.fillRect(yo.x*.04-3,yo.y*.038-3,7,7);
  $('boxes').hidden=true;
- $('hud').textContent=`📍 ${PISTAS[pista][0]}\n${corre?`Vuelta ${clava(yo.vuelta,1,3)}/3  ${reloj.toFixed(1)} s`:'Calentamiento'}\n${Math.round(Math.abs(yo.v)/2)} km/h\nRuedas ${yo.goma<1?'viejas':PIEZAS[2][1][rueda()][0]}${mojado?'\n🌧 Lluvia':''}`;
+ $('hud').textContent=`📍 ${PISTAS[pista][0]}\n${sala.startsWith('a-')?'👥 Amigos: '+sala.slice(2):'🌍 Partida normal'}\n${corre?`Vuelta ${clava(yo.vuelta,1,3)}/3  ${reloj.toFixed(1)} s`:'Calentamiento'}\n${Math.round(Math.abs(yo.v)/2)} km/h\nRuedas ${yo.goma<1?'viejas':PIEZAS[2][1][rueda()][0]}${mojado?'\n🌧 Lluvia':''}`;
  const L=[...otros.values(),{n:'Tú',p:yo.vuelta*N+yo.i,f:fin}].sort((a,b)=>(a.f||1e9)-(b.f||1e9)||b.p-a.p);
  $('tabla').textContent=L.slice(0,6).map((o,i)=>`${i+1}. ${o.n}${o.f?' 🏁':''}`).join('\n');
  const hay=otros.size+1;$('salida').disabled=activa||hay<minimo;$('salida').textContent=activa?'Carrera en marcha':hay<minimo?`Faltan pilotos ${hay}/${minimo}`:'Empezar carrera';
