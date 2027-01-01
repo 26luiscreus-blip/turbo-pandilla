@@ -16,20 +16,33 @@ button,input{font:inherit;color:#fff;background:#ffffff18;border:2px solid #ffff
 #mapa{position:fixed;top:4px;left:calc(50% - 60px);pointer-events:none}
 #otra{position:fixed;left:12px;top:92px}
 .pad{position:fixed;bottom:12px;display:flex;gap:10px}.pad button{width:62px;height:62px;touch-action:none}
+#menu{right:auto;width:58%;background:#172a46e6;justify-content:flex-start;gap:7px}
+#menu button{padding:6px 9px}#menu h1{font-size:26px}.fila{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;align-items:center}
+.barra{display:grid;grid-template-columns:90px 160px;align-items:center;font-size:13px}.barra i{height:8px;border-radius:4px;background:#ffd23f;display:block}
+#joy{position:fixed;left:24px;bottom:18px;width:130px;height:130px;border-radius:50%;background:#172a4688;border:3px solid #fff6;touch-action:none}
+#bola{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:#ffd23f;pointer-events:none}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="c"></div><div id="hud"></div><div id="tabla"></div><div id="aviso"></div><canvas id="mapa" width="120" height="100"></canvas>
-<button id="otra">Nueva carrera</button>
-<div class="pad" style="left:12px"><button data-k="izq">◀</button><button data-k="der">▶</button></div>
-<div class="pad" style="right:12px"><button data-k="turbo">⚡</button><button data-k="freno">▼</button><button data-k="gas">▲</button></div>
+<button id="otra">Nueva carrera</button><button id="garaje" style="position:fixed;left:12px;top:138px">Garaje</button>
+<div id="joy"><div id="bola"></div></div>
+<div class="pad" style="right:18px"><button data-k="turbo">⚡ Turbo</button></div>
 <div id="menu"><h1>Turbo Pandilla 3D</h1><div id="estado">Conectando…</div>
-<input id="nombre" maxlength="12" placeholder="Tu apodo"><div id="coches"></div><button id="entrar">Salir a pista</button></div>
+<input id="nombre" maxlength="12" placeholder="Tu apodo"><div id="coches" class="fila"></div><div id="piezas"></div><div id="ficha"></div><button id="entrar">Salir a pista</button></div>
 <div id="girar">Gira el móvil<br>Este juego solo se juega en horizontal ↻</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 // nombre, color, punta, aceleración, giro
 const COCHES=[['Avispa','#ffd23f',430,300,3.3],['Bisonte','#ef476f',480,220,2.6],['Colibrí','#06d6a0',400,360,3.6],['Cometa','#4cc9f0',500,200,2.8],['Mapache','#9b8cff',440,280,3.1],['Tostadora','#ff8c42',450,260,3]];
+// [nombre, velocidad, aceleración, control, estabilidad]
+const PIEZAS={'Alerón':[['Bajo',30,0,-.1,-1],['Medio',0,0,0,0],['Grande',-30,0,.2,1.5]],
+'Motor':[['V6 ágil',-20,50,.1,0],['V8',0,0,0,0],['V12',45,-20,-.1,-.5]],
+'Ruedas':[['Blandas',-10,20,.35,.8],['Medias',0,0,0,0],['Duras',25,-10,-.25,-.8]],
+'Suspensión':[['Blanda',-10,0,-.1,1],['Normal',0,0,0,0],['Deportiva',10,0,.25,-.8]]},CAT=Object.values(PIEZAS);
+let kit=[1,1,1,1];
+const codigo=(c,k)=>c+6*(k[0]+3*k[1]+9*k[2]+27*k[3]),partes=n=>{let q=Math.floor(n/6);return[0,1,2,3].map(()=>{const v=q%3;q=Math.floor(q/3);return v})},valido=n=>Number.isInteger(n)&&n>=0&&n<486;
+function datos(c,k){const d=[COCHES[c][2],COCHES[c][3],COCHES[c][4],5];k.forEach((v,i)=>{for(let j=0;j<4;j++)d[j]+=CAT[i][v][j+1]});return d}
 const P=[[400,400],[1200,250],[2100,350],[2500,800],[2100,1150],[1600,900],[1200,1200],[1550,1650],[2400,1600],[2600,2100],[2000,2400],[900,2300],[300,1900],[650,1400],[250,900]],T=[],W=170,S=.1;
 P.forEach((_,i)=>{const[a,b,c,d]=[-1,0,1,2].map(k=>P[(i+k+P.length)%P.length]);for(let s=0;s<40;s++){const t=s/40,f=j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t);T.push([f(0),f(1)])}});
 const N=T.length,ang=i=>{const p=T[i%N],q=T[(i+1)%N];return Math.atan2(q[1]-p[1],q[0]-p[0])};
@@ -49,28 +62,44 @@ cinta(-2,2,.02,i=>(i>>2)%2?'#cfd4dd':null);cinta(-W/2,W/2,.03,i=>i<2?'#ffffff':n
 const tronco=new THREE.ConeGeometry(2,6,6);
 for(let x=-20;x<300;x+=15)for(let z=-20;z<280;z+=15){const X=x+Math.random()*8,Z=z+Math.random()*8;if(T.every(p=>Math.hypot(p[0]*S-X,p[1]*S-Z)>14))pon(tronco,'#1f6b47',X,3,Z)}
 
-function modelo(i){const g=new THREE.Group(),c=COCHES[i][1];const caja=(w,h,d,col,x,y,z=0)=>pon(new THREE.BoxGeometry(w,h,d),col,x,y,z,g);
- caja(4.4,[.8,1.1,.6,.7,.9,1.4][i],2.2,c,0,.9);
- caja([1.8,2,1.4,1.6,2.2,3][i],.7,1.7,'#1b3358',-.4,[1.6,1.8,1.5,1.55,1.7,1.9][i]);
- const rueda=new THREE.CylinderGeometry(i==1?.75:.55,i==1?.75:.55,.5,12);
- for(const x of[-1.4,1.4])for(const z of[-1.15,1.15])pon(rueda,'#151515',x,i==1?.75:.55,z,g).rotation.x=Math.PI/2;
- if(i==0){caja(.5,.15,2.6,'#222',-2.1,2);caja(.6,.82,2.22,'#222',.9,.9)}
- if(i==1)caja(.4,.7,2.5,'#bbb',2.3,.9);
- if(i==2)caja(1,.15,3,'#117755',2.1,.7);
- if(i==3){caja(.3,1.4,.15,c,-1.9,1.8);caja(1.4,.6,.6,'#fff',2.6,.8)}
- if(i==4)caja(.5,.4,2.25,'#222',1.5,1.4);
- if(i==5)for(const z of[-.4,.4])caja(1.6,.2,.3,'#333',-.4,2.3,z);
- for(const z of[-.7,.7])caja(.1,.25,.4,'#fffbd0',2.22,1,z);
+function modelo(n){const g=new THREE.Group(),i=n%6,[al,mo,ru,su]=partes(n),c=COCHES[i][1],h=[.12,0,-.12][su];
+ const caja=(w,a,d,col,x,y,z=0)=>pon(new THREE.BoxGeometry(w,a,d),col,x,y+h,z,g);
+ caja(4.2,.35,1.5,c,0,.75);caja(1.9,.3,.6+i*.04,c,2.5,.7);caja(.7,.1,2.6,'#222',3.3,.45);
+ for(const z of[-.95,.95])caja(2,.45,.55,c,-.3,.8,z);
+ caja(1.6,.6+(i%3)*.15,.7,c,-.9,1.2);caja(.9,.25,.6,'#111',.3,1);
+ pon(new THREE.SphereGeometry(.34,12,8),i%2?'#fff':'#e22',.2,1.35+h,0,g);
+ if(i>2)caja(2.6,.04,.25,'#fff',1.6,.95);
+ const ay=[1.35,1.75,2.15][al],aw=[2,2.5,3][al];caja(.6,.12,aw,'#222',-2.3,ay);if(al==2)caja(.45,.1,aw,c,-2.45,ay+.35);
+ for(const z of[-.7,.7])caja(.2,ay-.8,.1,'#222',-2.2,(ay+.8)/2,z);
+ if(mo>0)caja(.7,.3,.4,'#222',-.6,1.65);for(let e=0;e<=mo;e++)caja(.5,.16,.16,'#bbb',-2.3,.75,(e-mo/2)*.35);
+ for(const x of[-1.55,1.9])for(const z of[-1.3,1.3]){const R=x<0?.68:.55,w=x<0?.75:.55;
+  pon(new THREE.CylinderGeometry(R,R,w,16),'#141414',x,R,z,g).rotation.x=Math.PI/2;
+  pon(new THREE.CylinderGeometry(R*.5,R*.5,w+.04,12),['#e33','#fc2','#eee'][ru],x,R,z,g).rotation.x=Math.PI/2}
  escena.add(g);return g}
 function rotulo(t){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 36px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=6;g.strokeText(t,128,44);g.fillText(t,128,44);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(8,2,1);s.position.y=4;return s}
 
-let coche=0,mio=modelo(0),yo,dentro=false,espera=0,reloj=0,fin=0,miId=0,ws,envio=0;
+let coche=0,mio=modelo(codigo(0,kit)),yo,dentro=false,espera=0,reloj=0,fin=0,miId=0,ws,envio=0;
 const otros=new Map(),teclas={};
 function parrilla(){const i=N-14,a=ang(i),l=(Math.random()-.5)*110;yo={x:T[i][0]-Math.sin(a)*l,y:T[i][1]+Math.cos(a)*l,a,v:0,i,vuelta:0,turbo:1};reloj=fin=0}
 parrilla();
-COCHES.forEach((k,i)=>{const b=document.createElement('button');b.textContent=k[0];b.style.color=k[1];b.setAttribute('aria-pressed',!i);b.onclick=()=>{coche=i;escena.remove(mio);mio=modelo(i);[...$('coches').children].forEach((e,j)=>e.setAttribute('aria-pressed',i==j))};$('coches').append(b)});
-$('entrar').onclick=async()=>{dentro=true;$('menu').hidden=true;parrilla();try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
+const boton=(t,on,f)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;return b};
+function taller(){escena.remove(mio);mio=modelo(codigo(coche,kit));
+ $('coches').replaceChildren(...COCHES.map((k,i)=>boton(k[0],i==coche,()=>{coche=i;taller()})));
+ $('piezas').replaceChildren(...Object.keys(PIEZAS).map((n,p)=>{const f=document.createElement('div');f.className='fila';f.style.marginBottom='4px';f.append(n+':',...CAT[p].map((o,v)=>boton(o[0],kit[p]==v,()=>{kit[p]=v;taller()})));return f}));
+ const d=datos(coche,kit),lim=[[320,580],[130,430],[1.8,4.6],[0,10]];
+ $('ficha').replaceChildren(...['Velocidad','Aceleración','Control','Estabilidad'].map((n,j)=>{const f=document.createElement('div'),b=document.createElement('i');f.className='barra';b.style.width=Math.max(5,Math.min(100,(d[j]-lim[j][0])/(lim[j][1]-lim[j][0])*100))+'%';f.append(n,b);return f}));
+ try{localStorage.setItem('kit',codigo(coche,kit))}catch(e){}}
+try{const n=+localStorage.getItem('kit');if(valido(n)){coche=n%6;kit=partes(n)}}catch(e){}
+taller();
+const joy={x:0,y:0};
+function mueve(e){const b=$('joy').getBoundingClientRect();let x=(e.clientX-b.left-65)/50,y=(e.clientY-b.top-65)/50;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}joy.x=x;joy.y=y;$('bola').style.transform=`translate(${x*45}px,${y*45}px)`}
+function suelta(){joy.x=joy.y=0;$('bola').style.transform=''}
+$('joy').onpointerdown=e=>{e.preventDefault();$('joy').setPointerCapture(e.pointerId);mueve(e)};
+$('joy').onpointermove=e=>{if($('joy').hasPointerCapture(e.pointerId))mueve(e)};
+$('joy').onpointerup=$('joy').onpointercancel=$('joy').onlostpointercapture=suelta;
+$('garaje').onclick=()=>{dentro=false;suelta();$('menu').hidden=false};
+$('entrar').onclick=async()=>{dentro=true;$('menu').hidden=true;parrilla();yo.d=yo.a;try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
 $('otra').onclick=e=>{if(ws.readyState==1)ws.send('{"t":"salida"}');e.target.blur()};
 const sala=new URLSearchParams(location.search).get('sala')||'publica';
 function conecta(){ws=new WebSocket(`${location.protocol=='https:'?'wss':'ws'}://${location.host}/?sala=${encodeURIComponent(sala)}`);
@@ -78,8 +107,8 @@ function conecta(){ws=new WebSocket(`${location.protocol=='https:'?'wss':'ws'}:/
  ws.onclose=e=>{$('estado').textContent=e.code==4000?'Sala llena, prueba otra':'Sin conexión, reintentando…';for(const o of otros.values())escena.remove(o.m);otros.clear();setTimeout(conecta,3000)};
  ws.onmessage=ev=>{const m=JSON.parse(ev.data);
   if(m.t=='hola')miId=m.id;
-  if(m.t=='salida'){parrilla();espera=4}
-  if(m.t=='todos'){const vivos=new Set();for(const[id,n,c,x,y,a,p,f]of m.l){if(id==miId||!COCHES[c])continue;vivos.add(id);let o=otros.get(id);
+  if(m.t=='salida'){parrilla();yo.d=yo.a;espera=4}
+  if(m.t=='todos'){const vivos=new Set();for(const[id,n,c,x,y,a,p,f]of m.l){if(id==miId||!valido(c))continue;vivos.add(id);let o=otros.get(id);
     if(!o||o.c!=c){if(o)escena.remove(o.m);o={c,m:modelo(c)};o.m.add(rotulo(n));o.m.position.set(x*S,0,y*S);otros.set(id,o)}Object.assign(o,{n,x,y,a,p,f})}
    for(const[id,o]of otros)if(!vivos.has(id)){escena.remove(o.m);otros.delete(id)}}}}
 conecta();
@@ -92,31 +121,38 @@ document.querySelectorAll('[data-k]').forEach(b=>{const s=v=>e=>{e.preventDefaul
 function paso(dt){
  if(!dentro||innerHeight>innerWidth)return;
  if(espera>0){espera-=dt;return}
- const[,,max,ac,giro]=COCHES[coche];let mejor=1e9,idx=yo.i;
+ const[max,ac,giro,est]=datos(coche,kit);let mejor=1e9,idx=yo.i;
+ const clava=v=>Math.max(-1,Math.min(1,v)),dir=clava((teclas.der?1:0)-(teclas.izq?1:0)+joy.x),acel=teclas.gas?1:Math.max(0,-joy.y),freno=teclas.freno?1:Math.max(0,joy.y-.3)/.7;
  for(let k=-40;k<=40;k++){const j=(yo.i+k+N)%N,d=Math.hypot(T[j][0]-yo.x,T[j][1]-yo.y);if(d<mejor){mejor=d;idx=j}}
  if(yo.i>N-80&&idx<80)yo.vuelta++;if(yo.i<80&&idx>N-80)yo.vuelta--;yo.i=idx;
  const t=teclas.turbo&&yo.turbo>0;yo.turbo=Math.max(0,Math.min(1,yo.turbo+(t?-.5:.08)*dt));
- const tope=max*(t?1.35:1)*(mejor>W/2+10?.45:1);
- if(teclas.gas||t)yo.v+=ac*(t?2:1)*dt;if(teclas.freno)yo.v-=420*dt;
- yo.v*=1-(teclas.gas||t?.1:.8)*dt;if(yo.v>tope)yo.v+=(tope-yo.v)*4*dt;yo.v=Math.max(-120,yo.v);
- yo.a+=((teclas.der?1:0)-(teclas.izq?1:0))*giro*Math.max(-1,Math.min(1,yo.v/150))*dt;
- yo.x+=Math.cos(yo.a)*yo.v*dt;yo.y+=Math.sin(yo.a)*yo.v*dt;
+ const tope=max*(t?1.35:1)*(mejor>W/2+10?.4+est*.015:1);
+ yo.v+=ac*(t?2:acel)*dt-420*freno*dt;
+ yo.v*=1-(acel||t?.1:.8)*dt;if(yo.v>tope)yo.v+=(tope-yo.v)*4*dt;yo.v=Math.max(-120,yo.v);
+ yo.a+=dir*giro*clava(yo.v/150)*(1-Math.min(.45,Math.abs(yo.v)/1100))*dt;
+ if(yo.d===undefined)yo.d=yo.a;
+ yo.d+=Math.atan2(Math.sin(yo.a-yo.d),Math.cos(yo.a-yo.d))*Math.min(1,(2.5+Math.max(0,est))*dt);
+ yo.x+=Math.cos(yo.d)*yo.v*dt;yo.y+=Math.sin(yo.d)*yo.v*dt;
  if(!fin){reloj+=dt;if(yo.vuelta>3)fin=reloj}}
 const mapa=$('mapa').getContext('2d');
 let antes=performance.now(),acum=0;
 function bucle(t){
  acum+=Math.min(.25,(t-antes)/1000);antes=t;while(acum>1/60){paso(1/60);acum-=1/60}
  mio.position.set(yo.x*S,0,yo.y*S);mio.rotation.y=-yo.a;
- cam.position.set(yo.x*S-Math.cos(yo.a)*13,6.5,yo.y*S-Math.sin(yo.a)*13);cam.lookAt(yo.x*S+Math.cos(yo.a)*6,1,yo.y*S+Math.sin(yo.a)*6);
+ for(const e of['joy','garaje','otra','hud','tabla','mapa'])$(e).hidden=!dentro;document.querySelector('.pad').hidden=!dentro;
+ if(dentro){cam.position.set(yo.x*S-Math.cos(yo.a)*13,6.5,yo.y*S-Math.sin(yo.a)*13);cam.lookAt(yo.x*S+Math.cos(yo.a)*6,1,yo.y*S+Math.sin(yo.a)*6)}
+ else{const q=t/3000;cam.position.set(yo.x*S+Math.cos(q)*11,5,yo.y*S+Math.sin(q)*11);cam.lookAt(yo.x*S,1,yo.y*S)}
+ // en el garaje, centra el coche en el hueco libre a la derecha del menú
+ if(dentro)cam.clearViewOffset();else cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.29,0,innerWidth,innerHeight);
  for(const o of otros.values()){o.m.position.lerp(new THREE.Vector3(o.x*S,0,o.y*S),.2);o.m.rotation.y+=Math.atan2(Math.sin(-o.a-o.m.rotation.y),Math.cos(-o.a-o.m.rotation.y))*.2}
  r.render(escena,cam);
  mapa.clearRect(0,0,120,100);mapa.fillStyle='#fff8';for(let i=0;i<N;i+=4)mapa.fillRect(T[i][0]*.04,T[i][1]*.038,3,3);
- for(const o of[...otros.values(),{...yo,c:-1}]){mapa.fillStyle=o.c<0?'#000':COCHES[o.c][1];mapa.fillRect(o.x*.04-3,o.y*.038-3,7,7)}
+ for(const o of[...otros.values(),{...yo,c:-1}]){mapa.fillStyle=o.c<0?'#000':COCHES[o.c%6][1];mapa.fillRect(o.x*.04-3,o.y*.038-3,7,7)}
  $('hud').textContent=`Vuelta ${Math.max(1,Math.min(3,yo.vuelta))}/3\n${reloj.toFixed(1)} s\n${Math.round(Math.abs(yo.v)/2)} km/h\nTurbo ${'▮'.repeat(Math.ceil(yo.turbo*6))}`;
  const L=[...otros.values(),{n:'Tú',p:yo.vuelta*N+yo.i,f:fin}].sort((a,b)=>(a.f||1e9)-(b.f||1e9)||b.p-a.p);
  $('tabla').textContent=L.slice(0,6).map((o,i)=>`${i+1}. ${o.n}${o.f?' 🏁':''}`).join('\n');
  $('aviso').textContent=espera>0?(espera>3?'Preparados':Math.ceil(espera)):fin?'¡Meta! '+fin.toFixed(1)+' s':'';
- if(dentro&&ws.readyState==1&&t-envio>66){envio=t;ws.send(JSON.stringify({t:'estado',n:$('nombre').value||'Piloto',c:coche,x:Math.round(yo.x),y:Math.round(yo.y),a:+yo.a.toFixed(2),p:yo.vuelta*N+yo.i,f:+fin.toFixed(1)}))}
+ if(dentro&&ws.readyState==1&&t-envio>66){envio=t;ws.send(JSON.stringify({t:'estado',n:$('nombre').value||'Piloto',c:codigo(coche,kit),x:Math.round(yo.x),y:Math.round(yo.y),a:+yo.a.toFixed(2),p:yo.vuelta*N+yo.i,f:+fin.toFixed(1)}))}
  requestAnimationFrame(bucle)}
 requestAnimationFrame(bucle);
 </script></body></html>
