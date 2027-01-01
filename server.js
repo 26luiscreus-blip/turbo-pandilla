@@ -40,7 +40,7 @@ wss.on('connection',(ws,req)=>{
    if(Math.random()<.5)s.lluvia=setTimeout(()=>todos(s,{t:'lluvia'}),15000+Math.random()*30000);
    s.limite=setTimeout(()=>{for(const c of s)c.corre=false;revisa(s)},360000)}
   if(m.t==='box'){ws.e=null;ws.corre=false;revisa(s)}
-  if(m.t==='estado'&&[m.x,m.y,m.a,m.p,m.f,m.c].every(Number.isFinite)){ws.e=[ws.id,String(m.n).slice(0,12),m.c,m.x,m.y,m.a,m.p,m.f];
+  if(m.t==='estado'&&[m.x,m.y,m.a,m.p,m.f,m.c].every(Number.isFinite)){ws.e=[ws.id,String(m.n).slice(0,18),m.c,m.x,m.y,m.a,m.p,m.f];
    if(ws.corre&&m.f>0){ws.corre=false;const n=++s.llegados;const tm=+((Date.now()-s.inicio)/1000).toFixed(1);s.res.push([ws.e[1],ws.e[2],ws.id,tm]);if(n===1)todos(s,{t:'primero',n:ws.e[1],tm});if(ws.u&&tm>20)marca(+base.split('|')[1]|0,'c',ws.u,tm);envia(ws,{t:'llegada',puesto:n});revisa(s)}}});
  ws.on('close',()=>{s.delete(ws);revisa(s);if(!s.size)salas.delete(nombre)});
 });
