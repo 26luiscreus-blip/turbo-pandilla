@@ -30,10 +30,12 @@ button,input,select{font:inherit;color:#fff;background:#243b60;border:2px solid 
 <div id="acc"><button id="salida">Empezar carrera</button><button id="volver">Garaje</button><button id="voz">🎤 Voz</button><button id="micro" hidden>Micro ✔</button><button id="oir" hidden>Oír ✔</button></div><div id="boxes"></div>
 <div class="pad" style="left:16px"><button data-k="izq">◀</button><button data-k="der">▶</button></div>
 <div class="pad" style="right:16px"><button class="pedal freno" data-k="freno" aria-label="Freno">.</button><button class="pedal gas" data-k="gas" aria-label="Acelerador">.</button></div></div>
-<div id="menu"><small>Versión 12 · Carreras callejeras</small><div class="fila"><b id="monedas"></b><input id="nombre" maxlength="12" placeholder="Tu apodo"></div><div class="fila" id="cuenta"><input id="clave" type="password" placeholder="Contraseña" style="width:130px"><button id="login">Entrar / crear cuenta</button><button id="rank">🏆 Rankings</button><small id="aviso2"></small></div><small id="tablas" style="white-space:pre-line"></small>
+<div id="menu"><small>Versión 13 · Carreras callejeras</small><div class="fila"><b id="monedas"></b></div><div class="fila"><button id="cambiar"></button><button id="rank">🏆 Rankings</button></div><small id="tablas" style="white-space:pre-line"></small>
 <div class="fila" id="inicio"><select id="pista"></select><button id="entrar">Salir a pista ▶</button></div>
 <div class="fila"><button id="vg">🔧 Garaje</button><button id="vt">🛒 Tienda</button></div><div id="previa" class="fila"></div><small id="marcas"></small><div id="tienda"></div><div id="ficha"></div></div>
 <div id="fin" hidden style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px"><div id="fintxt" style="white-space:pre;text-align:center;font-size:18px"></div><button id="seguir">Continuar</button></div>
+<div id="puerta" style="position:fixed;inset:0;z-index:10;background:#14101f;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:12px;overflow:auto">
+<h2 style="color:#ffd23f">Turbo Pandilla</h2><input id="nombre" maxlength="12" placeholder="Apodo (3 a 12, sin espacios)" autocomplete="username"><input id="clave" type="password" placeholder="Contraseña (6 o más)" autocomplete="current-password"><button id="login">Entrar / crear cuenta</button><div id="aviso2" role="alert"></div></div>
 <div id="girar">Gira el móvil ↻</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
@@ -243,10 +245,15 @@ function estadoVoz(){if(mi)mi.getTracks().forEach(t=>t.enabled=!callado&&!docume
 $('voz').onclick=async()=>{try{mi=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){mensaje='No hay permiso para el micrófono';return}$('voz').hidden=true;$('micro').hidden=$('oir').hidden=false;estadoVoz();manda({t:'voz'})};
 $('micro').onclick=()=>{callado=!callado;estadoVoz()};$('oir').onclick=()=>{sordo=!sordo;estadoVoz()};
 document.addEventListener('visibilitychange',estadoVoz);
-function cuenta(){$('clave').hidden=!!sesion;$('nombre').hidden=!!sesion;$('login').textContent=sesion?`👤 ${sesion.u} · Salir`:'Entrar / crear cuenta'}
-$('login').onclick=async()=>{if(sesion){sesion=null;try{localStorage.removeItem('tpses');localStorage.removeItem('tp2')}catch(e){}location.reload();return}
- const j=await pide('entrar',{u:$('nombre').value,p:$('clave').value}).catch(()=>({error:'Sin conexión'}));if(j.error){$('aviso2').textContent=j.error;return}
- sesion={token:j.token,u:j.u};try{localStorage.setItem('tpses',JSON.stringify(sesion))}catch(e){}if(j.datos)Object.assign(guarda,j.datos);salvar();manda({t:'yo',token:sesion.token});$('aviso2').textContent='';cuenta();tienda()};
+function cuenta(){$('puerta').hidden=!!sesion;if(sesion)$('cambiar').textContent=`👤 ${sesion.u} · Cambiar de jugador`}
+$('login').onclick=async()=>{$('login').disabled=true;$('aviso2').textContent='Entrando… (la primera vez puede tardar un minuto)';
+ const j=await pide('entrar',{u:$('nombre').value.trim(),p:$('clave').value}).catch(()=>({error:'Sin conexión, prueba otra vez'}));$('login').disabled=false;
+ if(j.error){$('aviso2').textContent=j.error;return}
+ sesion={token:j.token,u:j.u};try{localStorage.setItem('tpses',JSON.stringify(sesion))}catch(e){}
+ if(j.datos)Object.assign(guarda,j.datos);salvar();manda({t:'yo',token:sesion.token});$('clave').value=$('aviso2').textContent='';cuenta();tienda()};
+$('cambiar').onclick=async()=>{if(!confirm('¿Cambiar de jugador?'))return;clearTimeout(subida);
+ try{const j=await pide('guardar',{token:sesion.token,datos:guarda});if(j.error)throw 0}catch(e){if(!confirm('No se ha podido guardar tu progreso. ¿Salir igualmente?'))return}
+ try{localStorage.removeItem('tpses');localStorage.removeItem('tp2')}catch(e){}location.reload()};
 $('rank').onclick=async()=>{const j=await pide('ranking?pista='+pista).catch(()=>null);if(!j){$('tablas').textContent='Sin conexión';return}const l=(t,o)=>t+'\n'+(Object.entries(o).sort((a,b)=>a[1]-b[1]).map(([n,s],i)=>`${i+1}. ${n}  ${s} s`).join('\n')||'Aún no hay tiempos');
  $('tablas').textContent=PISTAS[pista][0]+'\n'+l('Vuelta más rápida',j.v)+'\n\n'+l('Carrera más rápida',j.c)+(j.fijo?'':'\n⚠ Sin base de datos: se borrará al reiniciar')};
 cuenta();
